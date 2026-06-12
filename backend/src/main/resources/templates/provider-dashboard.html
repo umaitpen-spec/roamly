@@ -101,14 +101,15 @@
     <p class="header-subtitle">Manage your <span th:text="${providerType}"></span> offerings.</p>
   </div>
 
-  <!-- Hotel Management -->
-  <div th:if="${providerType.name() == 'HOTEL_PROVIDER'}" class="animation-delay-1">
-    <div class="section-card">
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="section-title mb-0"><i class="bi bi-building"></i> My Hotels</h5>
-        <a class="btn btn-add" href="/provider/hotels/new"><i class="bi bi-plus-circle"></i> Add Hotel</a>
-      </div>
+  <div class="section-card animation-delay-1">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h5 class="section-title mb-0"><i class="bi bi-building"></i> My Hotels</h5>
+      <a class="btn btn-add" href="/provider/hotels/new" th:if="${providerType.name() == 'HOTEL_PROVIDER'}"><i class="bi bi-plus-circle"></i> Add Hotel</a>
+    </div>
+
+    <div th:if="${providerType.name() == 'HOTEL_PROVIDER'}">
       <div th:each="h : ${hotels}" class="item-card">
+
         <div class="item-header">
           <span class="item-title" th:text="${h.name}"></span>
           <div>
@@ -125,14 +126,44 @@
     </div>
   </div>
 
+  <!-- My Customer Bookings -->
+  <div class="section-card animation-delay-1">
+    <h5 class="section-title mb-3"><i class="bi bi-person-lines-fill"></i> My Customer Bookings</h5>
+
+    <div th:if="${providerType.name() == 'HOTEL_PROVIDER'}">
+      <div class="d-flex justify-content-end mb-3">
+        <a class="btn btn-add" href="javascript:void(0)" onclick="loadProviderHotelBookings()">
+          <i class="bi bi-card-list"></i> Load Hotel Bookings
+        </a>
+      </div>
+      <div id="provider-hotel-bookings-container" class="mb-3"></div>
+    </div>
+
+    <div th:if="${providerType.name() == 'FLIGHT_PROVIDER'}">
+      <div class="d-flex justify-content-end mb-3">
+        <a class="btn btn-add" href="javascript:void(0)" onclick="loadProviderFlightBookings()">
+          <i class="bi bi-card-list"></i> Load Flight Bookings
+        </a>
+      </div>
+      <div id="provider-flight-bookings-container" class="mb-3"></div>
+    </div>
+
+    <div th:if="${providerType.name() != 'HOTEL_PROVIDER' and providerType.name() != 'FLIGHT_PROVIDER'}" class="text-muted text-center py-4">
+      Unsupported provider type.
+    </div>
+  </div>
+
   <!-- Flight Management -->
   <div th:if="${providerType.name() == 'FLIGHT_PROVIDER'}" class="animation-delay-1">
     <div class="section-card">
       <div class="d-flex justify-content-between align-items-center mb-3">
         <h5 class="section-title mb-0"><i class="bi bi-airplane"></i> My Flights</h5>
-        <a class="btn btn-add" href="/provider/flights/new"><i class="bi bi-plus-circle"></i> Add Flight</a>
+        <a class="btn btn-add" href="/provider/flights/new" th:if="${providerType.name() == 'FLIGHT_PROVIDER'}"><i class="bi bi-plus-circle"></i> Add Flight</a>
       </div>
+
       <div th:each="f : ${flights}" class="item-card">
+
+
         <div class="item-header">
           <span class="item-title"><span th:text="${f.airline}"></span> - <span th:text="${f.flightNumber}"></span></span>
           <div>
@@ -206,6 +237,83 @@ function deleteHotel(id) {
 function deleteFlight(id) {
   if (confirm('Delete this flight?')) {
     fetch('/provider/flights/' + id, { method: 'DELETE' }).then(r => location.reload());
+  }
+}
+
+function escapeHtml(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '<')
+    .replace(/>/g, '>')
+    .replace(/"/g, '"')
+    .replace(/'/g, '&#039;');
+}
+
+async function loadProviderHotelBookings() {
+  const container = document.getElementById('provider-hotel-bookings-container');
+  if (!container) return;
+
+  container.innerHTML = '<div class="text-muted text-center py-4">Loading customer hotel bookings...</div>';
+
+  try {
+    const res = await fetch('/api/bookings/provider');
+    if (!res.ok) throw new Error(await res.text());
+    const bookings = await res.json();
+
+    if (!bookings || bookings.length === 0) {
+      container.innerHTML = '<div class="text-muted text-center py-4">No customer hotel bookings found.</div>';
+      return;
+    }
+
+    container.innerHTML = bookings.map(b => `
+      <div class="item-card mb-2">
+        <div class="item-header">
+          <span class="item-title">${escapeHtml(b.hotelName || b.hotel?.name || 'Hotel')}</span>
+          <span class="item-badge hotel-badge">${escapeHtml(b.status || '')}</span>
+        </div>
+        <div class="item-detail"><i class="bi bi-hash"></i> <strong>Ref:</strong> ${escapeHtml(b.bookingReference || b.bookingRef || 'N/A')}</div>
+        <div class="item-detail"><i class="bi bi-geo-alt"></i> ${escapeHtml(b.hotelLocation || '')}</div>
+        <div class="item-detail"><i class="bi bi-calendar-event"></i> Check-in: ${escapeHtml(b.checkInDate || '')} | Check-out: ${escapeHtml(b.checkOutDate || '')}</div>
+        <div class="item-detail"><i class="bi bi-person"></i> Guest: ${escapeHtml(b.guestName || '')}</div>
+        <div class="item-price mt-2">₹${Number(b.totalPrice ?? 0).toFixed(2)}</div>
+      </div>
+    `).join('');
+  } catch (e) {
+    container.innerHTML = `<div class="text-danger text-center py-4">Failed to load bookings: ${escapeHtml(e.message)}</div>`;
+  }
+}
+
+async function loadProviderFlightBookings() {
+  const container = document.getElementById('provider-flight-bookings-container');
+  if (!container) return;
+
+  container.innerHTML = '<div class="text-muted text-center py-4">Loading customer flight bookings...</div>';
+
+  try {
+    const res = await fetch('/api/flight-bookings/provider');
+    if (!res.ok) throw new Error(await res.text());
+    const bookings = await res.json();
+
+    if (!bookings || bookings.length === 0) {
+      container.innerHTML = '<div class="text-muted text-center py-4">No customer flight bookings found.</div>';
+      return;
+    }
+
+    container.innerHTML = bookings.map(b => `
+      <div class="item-card mb-2">
+        <div class="item-header">
+          <span class="item-title">${escapeHtml(b.airline || 'Flight')} - ${escapeHtml(b.flightNumber || '')}</span>
+          <span class="item-badge flight-badge">${escapeHtml(b.status || '')}</span>
+        </div>
+        <div class="item-detail"><i class="bi bi-hash"></i> <strong>Ref:</strong> ${escapeHtml(b.bookingReference || b.bookingRef || 'N/A')}</div>
+        <div class="item-detail"><i class="bi bi-airplane"></i> ${escapeHtml(b.origin || '')} → ${escapeHtml(b.destination || '')}</div>
+        <div class="item-detail"><i class="bi bi-calendar-event"></i> Travel date: ${escapeHtml(b.travelDate || '')}</div>
+        <div class="item-detail"><i class="bi bi-person"></i> Passengers: ${escapeHtml(b.passengerCount ?? 0)}</div>
+        <div class="item-price mt-2">₹${Number(b.totalPrice ?? 0).toFixed(2)}</div>
+      </div>
+    `).join('');
+  } catch (e) {
+    container.innerHTML = `<div class="text-danger text-center py-4">Failed to load bookings: ${escapeHtml(e.message)}</div>`;
   }
 }
 </script>

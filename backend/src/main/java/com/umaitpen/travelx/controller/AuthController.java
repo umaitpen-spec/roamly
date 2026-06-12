@@ -14,6 +14,8 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.core.context.SecurityContextImpl;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -90,12 +92,22 @@ public class AuthController {
 
         // Set Spring Security authentication so session-based auth works
         Authentication auth = new UsernamePasswordAuthenticationToken(
-            found, null,
+            found.getId(), null,
             Collections.singletonList(new SimpleGrantedAuthority(found.getRole().name()))
         );
         SecurityContextHolder.getContext().setAuthentication(auth);
+        // Persist SecurityContext to the HTTP session so it survives redirect requests
+        session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
+            new SecurityContextImpl(SecurityContextHolder.getContext().getAuthentication()));
 
         redirectAttributes.addFlashAttribute("welcomeMessage", "Welcome, " + found.getName() + "!");
+
+        // Redirect based on role
+        if (found.getRole() == Role.ROLE_ADMIN) {
+            return "redirect:/admin/dashboard";
+        } else if (found.getRole() == Role.ROLE_SERVICE_PROVIDER) {
+            return "redirect:/provider/dashboard";
+        }
         return "redirect:/";
     }
 
@@ -135,6 +147,9 @@ public class AuthController {
             Collections.singletonList(new SimpleGrantedAuthority(role))
         );
         SecurityContextHolder.getContext().setAuthentication(auth);
+        // Persist SecurityContext to session so the next request has authentication
+        session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
+            new SecurityContextImpl(SecurityContextHolder.getContext().getAuthentication()));
 
         return "redirect:/";
     }

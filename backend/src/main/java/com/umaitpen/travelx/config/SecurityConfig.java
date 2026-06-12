@@ -69,7 +69,7 @@ public class SecurityConfig {
                 .antMatchers("/auth/google", "/auth/**", "/login", "/register", "/api/trips/**", "/logout-success", "/login/oauth2/**", "/static/**", "/css/**", "/js/**", "/favicon.ico").permitAll()
                 .antMatchers("/admin/**").hasAuthority("ROLE_ADMIN")
                 .antMatchers("/provider/**").hasAuthority("ROLE_SERVICE_PROVIDER")
-                .antMatchers("/", "/trips/**", "/bookings", "/expenses", "/api/**").hasAuthority("ROLE_USER")
+                .antMatchers("/", "/trips/**", "/bookings", "/expenses", "/api/**").authenticated()
                 .anyRequest().authenticated()
             .and()
             .oauth2Login()
