@@ -1,0 +1,152 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+
+<!--
+  Fragment: renders a full AI plan.
+  Expects a model attribute: plan (Map)
+-->
+<div th:fragment="plan-full(plan)">
+
+  <!-- Summary -->
+  <div th:if="${plan.summary} != null">
+    <p class="plan-summary" style="font-size:1.05rem;margin-bottom:1rem;line-height:1.5;color:var(--text-primary);" th:text="${plan.summary}"></p>
+  </div>
+
+  <!-- Meta info -->
+  <div class="plan-meta" style="display:flex;gap:1.5rem;margin:1.5rem 0;flex-wrap:wrap;">
+
+    <div th:if="${plan.durationDays} != null" class="plan-meta-item"
+         style="display:flex;align-items:center;gap:0.5rem;color:var(--text-primary);">
+      <i class="bi bi-calendar-event" style="color:var(--primary-solid);font-size:1.1rem;"></i>
+      <span th:text="${plan.durationDays + ' days'}"></span>
+    </div>
+
+    <div th:if="${plan.budget} != null" class="plan-meta-item"
+         style="display:flex;align-items:center;gap:0.5rem;color:var(--text-primary);">
+      <i class="bi bi-currency-rupee" style="color:var(--success);font-size:1.1rem;"></i>
+      <span th:text="${plan.budget} + '" ></span>
+    </div>
+
+    <div th:if="${plan.travelers} != null" class="plan-meta-item"
+         style="display:flex;align-items:center;gap:0.5rem;color:var(--text-primary);">
+      <i class="bi bi-people" style="color:var(--accent);font-size:1.1rem;"></i>
+      <span th:text="${plan.travelers + ' travelers'}"></span>
+    </div>
+
+    <div th:if="${plan.overallWeather} != null" class="plan-meta-item"
+         style="display:flex;align-items:center;gap:0.5rem;color:var(--text-primary);">
+      <!-- icon is handled by JS previously; keep simple text here -->
+      <i class="bi bi-sun" style="color:var(--primary-solid);font-size:1.1rem;"></i>
+      <span th:text="${plan.overallWeather.condition + ' (' + (plan.overallWeather.temperatureC != null ? plan.overallWeather.temperatureC : 25) + '°C)'}"></span>
+    </div>
+
+  </div>
+
+  <!-- Budget breakdown -->
+  <div th:if="${plan.budgetBreakdown} != null" class="plan-section" style="margin:2rem 0;">
+    <h6 style="margin-bottom:1rem;font-size:1.1rem;color:var(--text-primary);">Budget Breakdown</h6>
+
+    <div class="budget-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0.5rem;">
+
+      <div class="budget-item" style="display:flex;flex-direction:column;gap:0.15rem;padding:0.55rem 0.75rem;background:rgba(102,126,234,0.08);border-radius:10px;border-left:3px solid var(--primary-solid);">
+        <div style="font-size:0.75rem;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Accommodation</div>
+        <div style="font-weight:700;color:var(--success);font-size:1rem;" th:text="'₹' + (${plan.budgetBreakdown.accommodation != null ? plan.budgetBreakdown.accommodation : 0})"></div>
+      </div>
+
+      <div class="budget-item" style="display:flex;flex-direction:column;gap:0.15rem;padding:0.55rem 0.75rem;background:rgba(102,126,234,0.08);border-radius:10px;border-left:3px solid var(--primary-solid);">
+        <div style="font-size:0.75rem;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Food</div>
+        <div style="font-weight:700;color:var(--success);font-size:1rem;" th:text="'₹' + (${plan.budgetBreakdown.food != null ? plan.budgetBreakdown.food : 0})"></div>
+      </div>
+
+      <div class="budget-item" style="display:flex;flex-direction:column;gap:0.15rem;padding:0.55rem 0.75rem;background:rgba(102,126,234,0.08);border-radius:10px;border-left:3px solid var(--primary-solid);">
+        <div style="font-size:0.75rem;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Transport</div>
+        <div style="font-weight:700;color:var(--success);font-size:1rem;" th:text="'₹' + (${plan.budgetBreakdown.transport != null ? plan.budgetBreakdown.transport : 0})"></div>
+      </div>
+
+      <div class="budget-item" style="display:flex;flex-direction:column;gap:0.15rem;padding:0.55rem 0.75rem;background:rgba(102,126,234,0.08);border-radius:10px;border-left:3px solid var(--primary-solid);">
+        <div style="font-size:0.75rem;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Activities</div>
+        <div style="font-weight:700;color:var(--success);font-size:1rem;" th:text="'₹' + (${plan.budgetBreakdown.activities != null ? plan.budgetBreakdown.activities : 0})"></div>
+      </div>
+
+      <div class="budget-item" style="display:flex;flex-direction:column;gap:0.15rem;padding:0.55rem 0.75rem;background:rgba(102,126,234,0.08);border-radius:10px;border-left:3px solid var(--primary-solid);">
+        <div style="font-size:0.75rem;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Miscellaneous</div>
+        <div style="font-weight:700;color:var(--success);font-size:1rem;" th:text="'₹' + (${plan.budgetBreakdown.miscellaneous != null ? plan.budgetBreakdown.miscellaneous : 0})"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Daily itinerary -->
+  <div th:if="${plan.itinerary} != null" class="plan-section" style="margin:2rem 0;">
+    <h6 style="margin-bottom:1rem;font-size:1.1rem;color:var(--text-primary);">Daily Itinerary</h6>
+
+    <div th:each="day : ${plan.itinerary}" class="itinerary-day"
+         style="margin-bottom:2rem;padding:1rem;background:rgba(102,126,234,0.04);border-radius:12px;border-left:4px solid var(--primary-solid);">
+
+      <div class="itinerary-day-header" style="display:flex;align-items:center;gap:1rem;margin-bottom:1rem;flex-wrap:wrap;">
+        <span style="font-weight:700;font-size:1.05rem;color:var(--primary-solid);" th:text="${day.day} != null ? ${day.day} : 'Day'"></span>
+        <span th:if="${day.theme} != null" style="color:var(--accent);font-style:italic;" th:text="${' — ' + day.theme}"></span>
+      </div>
+
+      <div th:if="${day.activities} != null">
+        <div th:each="act : ${day.activities}"
+             style="margin-bottom:1.5rem;padding:1rem;background:white;border-radius:10px;border:1px solid var(--border-color);">
+
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;margin-bottom:0.5rem;">
+            <div style="flex:1;">
+
+              <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.5rem;">
+                <span style="background:var(--primary-gradient);color:white;padding:3px 12px;border-radius:8px;font-size:0.85rem;font-weight:600;"
+                      th:text="${act.time != null ? act.time : 'Anytime'}"></span>
+                <span style="font-weight:700;color:var(--text-primary);font-size:1rem;" th:text="${act.title != null ? act.title : 'Activity'}"></span>
+              </div>
+
+              <div th:if="${act.description} != null" style="font-size:0.95rem;color:var(--text-secondary);line-height:1.4;" th:text="${act.description}"></div>
+
+              <div th:if="${act.location} != null" style="font-size:0.9rem;color:var(--text-muted);margin-top:0.5rem;">
+                <i class="bi bi-geo-alt"></i>
+                <span th:text="${act.location}"></span>
+              </div>
+
+            </div>
+
+            <div style="text-align:right;flex-shrink:0;">
+              <div th:if="${act.estimatedCost} != null" style="font-weight:700;color:var(--success);font-size:1.05rem;">
+                ₹<span th:text="${act.estimatedCost}"></span>
+              </div>
+              <div th:if="${act.bestVisitTime} != null" style="font-size:0.9rem;color:var(--text-muted);margin-top:0.25rem;">
+                <i class="bi bi-clock"></i>
+                <span th:text="${act.bestVisitTime}"></span>
+              </div>
+            </div>
+          </div>
+
+          <div th:if="${act.travelTip} != null" style="font-size:0.9rem;color:var(--primary-solid);margin-top:0.5rem;">
+            <i class="bi bi-lightbulb"></i>
+            <span th:text="${act.travelTip}"></span>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Travel tips -->
+  <div th:if="${plan.travelTips} != null" class="plan-section" style="margin:2rem 0;">
+    <h6 style="margin-bottom:1rem;font-size:1.1rem;color:var(--text-primary);">Travel Tips</h6>
+    <ul style="list-style:none;padding:0;">
+      <li th:each="tip : ${plan.travelTips}" style="padding:0.75rem 0;padding-left:2rem;position:relative;color:var(--text-primary);line-height:1.5;">
+        <i class="bi bi-check-circle" style="position:absolute;left:0;top:0.5rem;color:var(--success);"></i>
+        <span th:text="${tip}"></span>
+      </li>
+    </ul>
+  </div>
+
+</div>
+
+</body>
+</html>
+

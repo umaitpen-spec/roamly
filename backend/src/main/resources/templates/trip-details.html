@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="'Trip Details - ' + ${trip.title}">Trip Details - Roamly</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link th:href="@{/css/style.css}" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-primary: #f5f5f5;
+      --bg-secondary: #ffffff;
+      --bg-card: #ffffff;
+      --text-primary: #1a1a1a;
+      --text-secondary: #717171;
+      --text-muted: #9ca3af;
+      --accent: #1b4965;
+      --accent-hover: #0056b3;
+      --success: #008009;
+      --warning: #e8a800;
+      --danger: #c23500;
+      --border-color: #e0e0e0;
+      --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.04);
+      --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.08);
+      --shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.12);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+      --primary-solid: #1b4965;
+      --primary-gradient: linear-gradient(135deg, #0ea5e9, #8b5cf6);
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      margin: 0;
+    }
+
+    #trip-details,
+    #trip-details * {
+      color: #1a1a1a !important;
+    }
+
+    .navbar {
+      background: var(--bg-secondary);
+      padding: 0.8rem 2rem;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .navbar-brand {
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 1.4rem;
+      text-decoration: none;
+    }
+
+    .main-content {
+      padding: 2rem;
+    }
+
+    .page-header {
+      background: var(--accent);
+      border-radius: 16px;
+      padding: 2rem;
+      margin-bottom: 2rem;
+      color: white !important;
+    }
+
+    .page-header h1,
+    .page-header p {
+      color: white !important;
+    }
+
+    .card-ai,
+    .info-card {
+      background: white;
+      border-radius: 16px;
+      padding: 2rem;
+      border: 1px solid var(--border-color);
+      margin-bottom: 1.5rem;
+    }
+
+    .ai-textarea {
+      width: 100%;
+      min-height: 100px;
+      border: 2px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1rem;
+      resize: vertical;
+    }
+
+    .btn-generate,
+    .btn-success {
+      border: none;
+      border-radius: 12px;
+      padding: 0.9rem 1.5rem;
+      color: white;
+      cursor: pointer;
+      font-weight: 600;
+      transition: opacity 0.3s ease;
+    }
+
+    .btn-generate:disabled,
+    .btn-success:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-generate:not(:disabled):hover,
+    .btn-success:not(:disabled):hover {
+      opacity: 0.9;
+    }
+
+    .btn-generate {
+      background: var(--primary-gradient);
+    }
+
+    .btn-success {
+      background: linear-gradient(135deg, #10b981, #059669);
+    }
+
+    .plan-actions {
+      display: flex;
+      gap: 1rem;
+      margin-top: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .plan-display {
+      background: #f8fafc;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      overflow: hidden;
+    }
+
+    .plan-display-header {
+      padding: 1rem;
+      background: rgba(102, 126, 234, 0.08);
+      border-bottom: 1px solid var(--border-color);
+      font-weight: 700;
+    }
+
+    .plan-content-inner {
+      padding: 1.5rem;
+    }
+
+    .plan-card {
+      background: white;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+      cursor: pointer;
+    }
+
+    .plan-card.expanded .plan-card-body {
+      display: block;
+    }
+
+    .plan-card-body {
+      display: none;
+      margin-top: 1rem;
+      border-top: 1px solid var(--border-color);
+      padding-top: 1rem;
+    }
+
+    .loading-container {
+      text-align: center;
+      padding: 2rem;
+    }
+
+    .spinner-ai {
+      width: 60px;
+      height: 60px;
+      border: 4px solid rgba(102, 126, 234, 0.2);
+      border-top-color: #667eea;
+      border-radius: 50%;
+      margin: auto;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <nav class="navbar">
+    <a class="navbar-brand" href="/">Roamly</a>
+
+    <div>
+      <span th:text="${userName != null} ? ('Welcome, ' + ${userName}) : ''"></span>
+
+      <form method="post" action="/logout" style="display:inline;">
+        <button type="submit">Sign Out</button>
+      </form>
+    </div>
+  </nav>
+
+  <main class="main-content" id="trip-details">
+
+    <div class="page-header">
+      <h1>AI Travel Planner</h1>
+      <p>Create personalized itineraries using AI.</p>
+    </div>
+
+    <div class="row">
+
+      <!-- LEFT -->
+      <div class="col-lg-7">
+
+        <div class="card-ai">
+
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5>AI Itinerary Generator</h5>
+            <span id="plans-info"></span>
+          </div>
+
+          <div class="mb-4">
+            <label>Describe Your Travel Style</label>
+
+            <textarea id="user-preferences" class="ai-textarea"
+              placeholder="Adventure, nightlife, trekking, food..."></textarea>
+          </div>
+
+          <div id="plan-actions" class="plan-actions">
+
+            <button class="btn-generate" type="button" id="generate-btn" onclick="generatePlan()" style="cursor:pointer;">
+              Generate AI Itinerary
+            </button>
+
+            <button class="btn-success" id="save-btn" onclick="savePlan()" disabled style="cursor:pointer;">
+              Save Plan
+            </button>
+
+          </div>
+
+          <!-- LOADING -->
+          <div id="loading-spinner" class="loading-container" style="display:none">
+
+            <div class="spinner-ai"></div>
+
+            <p>Generating your AI itinerary...</p>
+          </div>
+
+          <!-- GENERATED PLAN -->
+          <div id="plan-display" class="mt-3" style="display:none">
+
+            <div class="plan-display">
+
+              <div class="plan-display-header">
+                AI Generated Plan
+              </div>
+
+              <div id="plan-content" class="plan-content-inner"></div>
+
+            </div>
+
+          </div>
+          <!-- SAVED PLANS SECTION - Clickable buttons to load exact rendered HTML -->
+          <div id="saved-plans-section" th:if="${savedPlans != null and !savedPlans.isEmpty()}">
+            <hr style="margin:1.5rem 0;border-color:var(--border-color);">
+            <h5 style="margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem;">
+              <i class="bi bi-bookmark-fill" style="color:var(--primary-solid);"></i>
+              Saved Plans
+              <span style="font-size:0.8rem;font-weight:400;color:var(--text-muted);" th:text="'(' + ${savedPlans.size()} + '/3)'"></span>
+            </h5>
+
+            <div style="display:flex;flex-direction:column;gap:0.5rem;">
+              <div th:each="sp : ${savedPlans}" 
+                   class="saved-plan-btn" 
+                   th:attr="data-plan-id=${sp.id}, data-plan-name=${sp.planName}"
+                   style="display:flex;align-items:center;gap:0.75rem;padding:0.85rem 1rem;background:white;border:2px solid var(--border-color);border-radius:12px;cursor:pointer;transition:all 0.2s ease;"
+                   onmouseover="this.style.borderColor='var(--primary-solid)';this.style.background='rgba(27,73,101,0.05)';"
+                   onmouseout="this.style.borderColor='var(--border-color)';this.style.background='white';"
+                   onclick="loadSavedPlan(${sp.id}, '${sp.planName}')">
+                <div style="width:36px;height:36px;border-radius:8px;background:var(--primary-gradient);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:0.8rem;flex-shrink:0;">
+                  <span th:text="${sp.planName.replace('Plan ', 'P')}">P1</span>
+                </div>
+                <div style="flex:1;">
+                  <div style="font-weight:600;font-size:0.95rem;color:var(--text-primary);" th:text="${sp.planName}">Plan 1</div>
+                  <div style="font-size:0.75rem;color:var(--text-muted);">
+                    <span th:text="${#temporals.format(sp.createdAt, 'MMM dd, yyyy HH:mm')}">date</span>
+                  </div>
+                </div>
+                <i class="bi bi-chevron-right" style="color:var(--text-muted);font-size:0.9rem;"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- SAVED ITINERARIES (existing - keep unchanged) -->
+          <div id="saved-itineraries-section" th:if="${parsedItineraries != null and !parsedItineraries.isEmpty()}">
+
+            <h5>Saved Itineraries</h5>
+
+            <div th:each="it : ${parsedItineraries}" class="plan-card" onclick="togglePlanCard(this)">
+
+              <div class="plan-card-header">
+
+                <strong th:text="${it.get('dayLabel')}">Plan</strong>
+
+                <span th:text="${it.get('estimatedCost') != null ? '₹' + it.get('estimatedCost') : '₹0'}">
+                  ₹0
+                </span>
+
+              </div>
+
+              <div class="plan-card-body">
+
+                <div th:replace="~{fragments/plan-full :: plan-full(plan=${it.get('planDetails')})}"></div>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- RIGHT -->
+      <div class="col-lg-5">
+
+        <div class="info-card">
+
+          <h5>Trip Details</h5>
+
+          <p>
+            <strong>Destination:</strong>
+            <span th:text="${trip.destination}"></span>
+          </p>
+
+          <p>
+            <strong>Travelers:</strong>
+            <span th:text="${trip.travelers}"></span>
+          </p>
+
+          <p>
+            <strong>Travel Dates:</strong>
+            <span th:text="${trip.startDate} + ' - ' + ${trip.endDate}"></span>
+          </p>
+
+          <p>
+            <strong>Budget:</strong>
+            ₹<span th:text="${trip.budget}"></span>
+          </p>
+
+        </div>
+
+        <!-- Saved Plans in Right Column (alt view) -->
+        <div class="info-card" th:if="${savedPlans != null and !savedPlans.isEmpty()}">
+          <h5 style="display:flex;align-items:center;gap:0.5rem;margin-bottom:1rem;">
+            <i class="bi bi-bookmark-fill" style="color:var(--primary-solid);"></i>
+            Saved Plans
+            <span style="font-size:0.8rem;font-weight:400;color:var(--text-muted);" th:text="'(' + ${savedPlans.size()} + '/3)'"></span>
+          </h5>
+          <div style="display:flex;flex-direction:column;gap:0.5rem;">
+            <div th:each="sp : ${savedPlans}" 
+                 class="saved-plan-btn" 
+                 th:attr="data-plan-id=${sp.id}, data-plan-name=${sp.planName}"
+                 style="display:flex;align-items:center;gap:0.75rem;padding:0.85rem 1rem;background:rgba(27,73,101,0.04);border:2px solid var(--border-color);border-radius:12px;cursor:pointer;transition:all 0.2s ease;"
+                 onmouseover="this.style.borderColor='var(--primary-solid)';this.style.background='rgba(27,73,101,0.08)';"
+                 onmouseout="this.style.borderColor='var(--border-color)';this.style.background='rgba(27,73,101,0.04)';"
+                 onclick="loadSavedPlan(${sp.id}, '${sp.planName}')">
+              <div style="width:36px;height:36px;border-radius:8px;background:var(--primary-gradient);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:0.8rem;flex-shrink:0;">
+                <span th:text="${sp.planName.replace('Plan ', 'P')}">P1</span>
+              </div>
+              <div style="flex:1;">
+                <div style="font-weight:600;font-size:0.95rem;color:var(--text-primary);" th:text="${sp.planName}">Plan 1</div>
+                <div style="font-size:0.75rem;color:var(--text-muted);">
+                  <span th:text="${#temporals.format(sp.createdAt, 'MMM dd, yyyy HH:mm')}">date</span>
+                </div>
+              </div>
+              <i class="bi bi-chevron-right" style="color:var(--text-muted);font-size:0.9rem;"></i>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- Trip metadata for external JS -->
+  <div id="trip-metadata" th:attr="data-trip-id=${trip.id},
+              data-saved-count=${parsedItineraries != null ? parsedItineraries.size() : 0}">
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script th:src="@{/js/trip-details-v2.js}"></script>
+  <script th:src="@{/js/trip-details.js}"></script>
+</body>
+
+</html>
